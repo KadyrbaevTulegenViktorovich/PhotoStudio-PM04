@@ -1,0 +1,62 @@
+<Window x:Class="ServiceDeskWpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Заказы фотостудии" Width="1030" Height="575" MinWidth="800" MinHeight="480"
+        Background="#F1F5F9" Foreground="#173653" FontFamily="Segoe UI" FontSize="14" Language="ru-RU">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="#194967"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border Background="{TemplateBinding Background}" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#107673"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Background" Value="#116B78"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter Property="Background" Value="#122E44"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="MinHeight" Value="36" />
+    </Style>
+  </Window.Resources>
+  <Grid Margin="20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+      <TextBlock Text="Заказы фотостудии" FontSize="23" FontWeight="SemiBold" Margin="0,0,30,0"/>
+      <TextBlock Text="Контрольная дата" VerticalAlignment="Center" Margin="0,0,12,0" />
+      <DatePicker x:Name="ControlDate" Width="160" SelectedDateFormat="Short"
+                  SelectedDateChanged="ControlDate_Changed" AutomationProperties.Name="Контрольная дата" />
+      <CheckBox x:Name="ByName" Content="По именам столбцов" Margin="22,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/>
+    </StackPanel>
+    <WrapPanel Grid.Row="1" Margin="0,0,0,8">
+      <Button Content="Тестовые данные" Click="LoadTestData_Click" />
+      <Button Content="Открыть CSV" Click="OpenCsv_Click" />
+      <Button Content="Экспорт CSV" Click="SaveCsv_Click" />
+      <Button Content="Просрочено" Click="CountOverdue_Click" />
+      <Button Content="Для оператора" Background="#08746B" Click="Operator_Click"/>
+      <Button Content="Все записи" Click="All_Click"/>
+    </WrapPanel>
+    <DataGrid x:Name="TicketsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+              CanUserAddRows="False" RowHeight="36" ColumnHeaderHeight="35" AlternatingRowBackground="#EFF6FA" HorizontalGridLinesBrush="#DEE8ED" BorderBrush="#CBD9E3" Background="White" CanUserSortColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
+      <DataGrid.Resources>
+        <Style TargetType="TextBlock"><Setter Property="Margin" Value="9,0"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+        <Style TargetType="DataGridColumnHeader"><Setter Property="Padding" Value="9,0"/><Setter Property="Background" Value="#DCE8EF"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+      </DataGrid.Resources>
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Id" Binding="{Binding Id}" Width="70" />
+        <DataGridTextColumn Header="Съёмка" Binding="{Binding Item}" Width="*" />
+        <DataGridTextColumn Header="Фотограф" Binding="{Binding Owner}" Width="*" />
+        <DataGridTextColumn Header="Срок передачи" Binding="{Binding Due, StringFormat=dd.MM.yyyy}" Width="140" />
+        <DataGridTextColumn Header="Статус" Binding="{Binding Status}" Width="140" />
+      </DataGrid.Columns>
+    </DataGrid>
+    <ScrollViewer Grid.Row="3" Margin="0,12,0,0" MaxHeight="104" VerticalScrollBarVisibility="Auto">
+      <TextBlock x:Name="StatusText" Background="#DFEEEC" Padding="12,9" FontSize="15" TextWrapping="Wrap" Text="Откройте CSV или загрузите тестовые данные."/>
+    </ScrollViewer>
+  </Grid>
+</Window>
