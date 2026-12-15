@@ -26,18 +26,31 @@ public partial class App : Application
         var runArgs = args.ToArray();
         if (runArgs.Length == 2 && runArgs[0] == "--self-test")
         {
-            var rows = CsvStore.Read(runArgs[1]).Rows;
-            var target = Path.GetTempFileName();
+            if (Console.IsOutputRedirected || Console.IsErrorRedirected) Console.OutputEncoding = new System.Text.UTF8Encoding(false);
             try
             {
-                CsvStore.Write(target, rows);
-                Console.WriteLine($"overdue-as-counted={CsvStore.CountOverdue(rows, checkDate)}");
-                Console.WriteLine($"export-header={File.ReadLines(target).First()}");
-                try { CsvStore.Read(target); }
-                catch (Exception ex) { Console.WriteLine($"reimport-error={ex.GetType().Name}"); }
+                var result = CsvStore.Read(runArgs[1]);
+                foreach (var warning in result.Warnings) Console.WriteLine(warning);
+                var rows = result.Rows;
+                var target = Path.GetTempFileName();
+                try
+                {
+                    CsvStore.Write(target, rows);
+                    Console.WriteLine($"overdue-as-counted={CsvStore.CountOverdue(rows, checkDate)}");
+                    Console.WriteLine($"export-header={File.ReadLines(target).First()}");
+                    var check = CsvStore.Read(target);
+                    if (check.Warnings.Count != 0 || !check.Rows.SequenceEqual(rows))
+                        throw new InvalidDataException("После экспорта изменились данные.");
+                    Console.WriteLine($"roundtrip-ok={rows.Count}");
+                }
+                finally { File.Delete(target); }
+                Shutdown(0);
             }
-            finally { File.Delete(target); }
-            Shutdown();
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Ошибка проверки: {ex.Message}");
+                Shutdown(1);
+            }
             return;
         }
         new MainWindow(runArgs.Length == 2 && runArgs[0] == "--demo" ? runArgs[1] : null, checkDate).Show();

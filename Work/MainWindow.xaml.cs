@@ -38,12 +38,19 @@ public partial class MainWindow : Window
     {
         if (ControlDate.SelectedDate is null)
             ControlDate.SelectedDate = new DateTime(2026, 10, 1);
+        if (tickets.Count > 0)
+            StatusText.Text = $"Контрольная дата {CheckDate:dd.MM.yyyy}. Нажмите «Просрочено» для пересчёта.";
     }
 
     private void LoadTestData_Click(object sender, RoutedEventArgs e) => LoadTestData();
 
     private void LoadTestData()
     {
+        if (CheckDate < DateTime.MinValue.AddDays(2))
+        {
+            StatusText.Text = "Для встроенных заказов нужна дата не ранее 03.01.0001. Список сохранён.";
+            return;
+        }
         tickets = TestData.Create(CheckDate);
         TicketsGrid.ItemsSource = tickets.ToList();
         StatusText.Text = $"Тестовых записей: {tickets.Count}";
