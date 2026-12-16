@@ -12,7 +12,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "Build failed: $project" }
         $folder = "Delivery/$version"
         New-Item -ItemType Directory -Force -Path $folder | Out-Null
-        Copy-Item -Path "$project/bin/Release/net10.0-windows/*" -Destination $folder -Recurse -Force
+        Get-ChildItem -LiteralPath "$project/bin/Release/net10.0-windows" -File |
+            Copy-Item -Destination $folder -Force
         foreach ($ext in @('exe','dll','deps.json','runtimeconfig.json','pdb')) {
             if (!(Test-Path -LiteralPath "$folder/ServiceDesk.$ext")) { throw "Missing $version $ext" }
         }
