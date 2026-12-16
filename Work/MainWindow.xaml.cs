@@ -66,7 +66,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            var result = CsvStore.Read(path, ByName.IsChecked == true);
+            var result = FlexibleHeader.IsChecked == true
+                ? HeaderExchange.Read(path)
+                : CsvStore.Read(path);
             tickets = result.Rows;
             TicketsGrid.ItemsSource = tickets.ToList();
             StatusText.Text = $"{Path.GetFileName(path)}    •    Принято {tickets.Count}, пропущено {result.Warnings.Count}";
@@ -84,7 +86,7 @@ public partial class MainWindow : Window
 
     private void SaveCsv(string path)
     {
-        try { CsvStore.Write(path, tickets); StatusText.Text = $"Сохранено {tickets.Count} записей в {Path.GetFileName(path)}. Порядок полей: {CsvStore.Header}"; }
+        try { CsvStore.Write(path, tickets); StatusText.Text = $"Сохранено записей: {tickets.Count} в {Path.GetFileName(path)}. Порядок полей: {CsvStore.Header}"; }
         catch (Exception ex) { StatusText.Text = ex.Message; }
     }
 

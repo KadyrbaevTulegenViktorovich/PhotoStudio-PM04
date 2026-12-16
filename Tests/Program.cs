@@ -33,12 +33,12 @@ class Program
             var result=CsvStore.Read(PathOf("variant-13"));
             Check("D1, две записи и строка 4",result.Rows.Count==2 && result.Warnings.Single().StartsWith("Строка 4."));
             Check("D3, одна просрочка",CsvStore.CountOverdue(result.Rows,day)==1);
-            var reordered=CsvStore.Read(PathOf("variant-reordered-13"),true).Rows;
+            var reordered=HeaderExchange.Read(PathOf("variant-reordered-13")).Rows;
             Check("Перестановка, равны все пять полей",rows.SequenceEqual(reordered));
             CsvStore.Write(temp,reordered);
             Check("D2, строгий повторный импорт",File.ReadLines(temp).First()==CsvStore.Header &&
                 CsvStore.Read(temp).Rows.SequenceEqual(rows));
-            var mid=CsvStore.Read(PathOf("variant-middle-error-13"),true);
+            var mid=HeaderExchange.Read(PathOf("variant-middle-error-13"));
             Check("Пропуск строки 4 и продолжение",mid.Rows.SequenceEqual(rows.Where(t=>t.Id!=1303))
                 && mid.Warnings.Single().StartsWith("Строка 4."));
             foreach(var pair in new[]{("bad-id","Id"),("bad-date","дата"),("empty-item","Item"),
@@ -67,7 +67,7 @@ class Program
             Run("All_Click",window,new System.Windows.RoutedEventArgs());
             foreach(string name in new[]{"variant-reordered-13","variant-bad-header-13","unknown","missing","empty","absent"})
             {
-                ((CheckBox)window.FindName("ByName")).IsChecked=name!="variant-reordered-13";
+                ((CheckBox)window.FindName("FlexibleHeader")).IsChecked=name!="variant-reordered-13";
                 Run("LoadCsv",PathOf(name));
                 Check(name+" / отказ сохраняет список",grid.Items.Cast<Ticket>().SequenceEqual(rows) &&
                     ((TextBlock)window.FindName("StatusText")).Text.Contains("Список сохранён"));
@@ -86,7 +86,7 @@ class Program
                     _ => text.Length==7 && text[0].Split(';').Count(s=>s=="Due")==2
                 };
                 Check(name+" / полный тестовый файл",sameInput);
-                ((CheckBox)window.FindName("ByName")).IsChecked=false;
+                ((CheckBox)window.FindName("FlexibleHeader")).IsChecked=false;
                 Run("LoadCsv",PathOf(name));
                 Run("SaveCsv",temp);
                 Check(name+" / строгий режим",CsvStore.Read(temp).Rows.SequenceEqual(rows) &&
@@ -129,7 +129,7 @@ class Program
             foreach(var order in Permute([0,1,2,3,4]))
             {
                 File.WriteAllLines(temp,input.Select(row=>string.Join(';',order.Select(i=>row[i]))));
-                var mapped=CsvStore.Read(temp,true);
+                var mapped=HeaderExchange.Read(temp);
                 if(mapped.Warnings.Count==0 && mapped.Rows.SequenceEqual(rows)) total++;
                 try
                 {
@@ -141,7 +141,56 @@ class Program
                 catch(InvalidDataException) {}
             }
             Check($"Перестановки. По именам {total}/120, строгий режим {strict}/120", total==120 && strict==1);
-            Console.WriteLine($"Пройдено {n} проверок.");
+            // Точные копии опытов страницы 39. Вторая запись должна уцелеть.
+            var good = CsvStore.Read(PathOf("variant-valid-13")).Rows;
+            foreach (var (sample, reason) in new (string, string)[] {
+                ("invalid-id","Id"), ("invalid-date","дата"), ("invalid-item","Item"),
+                ("invalid-owner","Owner"), ("invalid-status","статус"), ("extra-separator","полей") })
+            {
+                var response=CsvStore.Read(PathOf(sample));
+                Check(sample+" / строка 2 пропущена, 1302 принят",
+                    response.Rows.SequenceEqual(good.Skip(1)) && response.Rows.Count==1 &&
+                    response.Warnings.Single().StartsWith("Строка 2.") && response.Warnings[0].Contains(reason));
+            }
+            var emptySet=CsvStore.Read(PathOf("header-only"));
+            Check("header-only / пустой список без предупреждений",
+                emptySet.Rows.Count==0 && emptySet.Warnings.Count==0);
+            var flexible=(CheckBox)window.FindName("FlexibleHeader");
+            flexible.IsChecked=false;
+            Run("LoadCsv",PathOf("variant-check-13"));
+            foreach(string name in new[]{"wrong-header","blank","absent"})
+            {
+                Run("LoadCsv",PathOf(name));
+                var message=((TextBlock)window.FindName("StatusText")).Text;
+                Run("SaveCsv",temp);
+                Check(name+" / отказ в строгом режиме, все поля сохранены",
+                    message.Contains("Список сохранён") && CsvStore.Read(temp).Rows.SequenceEqual(rows));
+            }
+            flexible.IsChecked=true;
+            var inputPath=PathOf("variant-reordered-13");
+            var bytes=File.ReadAllBytes(inputPath);
+            Run("LoadCsv",inputPath);
+            Run("SaveCsv",temp);
+            Check("Флажок в окне / шесть исходных строк, канонический экспорт",
+                grid.Items.Cast<Ticket>().SequenceEqual(rows) && CsvStore.Read(temp).Rows.SequenceEqual(rows)
+                && File.ReadAllBytes(inputPath).SequenceEqual(bytes));
+            var other=File.ReadAllLines(inputPath).ToList();
+            other.Insert(2,"");
+            other.Insert(3,"Отсутствуют;Поля");
+            File.WriteAllLines(temp,other);
+            var checkNumbers=HeaderExchange.Read(temp);
+            Check("Соседние ошибки в строках 3 и 4, шесть полных записей сохранены",
+                checkNumbers.Rows.SequenceEqual(rows) && checkNumbers.Warnings.Count==2 &&
+                checkNumbers.Warnings[0].StartsWith("Строка 3.") && checkNumbers.Warnings[1].StartsWith("Строка 4."));
+            Check("Регрессия D1–D3 после расширения",
+                CsvStore.Read(PathOf("variant-13")).Rows.SequenceEqual(good) &&
+                CsvStore.CountOverdue(good,day)==1 && readBackAgrees());
+            bool readBackAgrees()
+            {
+                CsvStore.Write(temp,good);
+                return CsvStore.Read(temp).Rows.SequenceEqual(good);
+            }
+            Console.WriteLine($"Проверок пройдено: {n}.");
         }
         finally { File.Delete(temp); }
     }

@@ -23,13 +23,14 @@ public partial class App : Application
             }
             args.RemoveRange(dateIndex, 2);
         }
+        bool byName = args.Remove("--by-name");
         var runArgs = args.ToArray();
         if (runArgs.Length == 2 && runArgs[0] == "--self-test")
         {
             if (Console.IsOutputRedirected || Console.IsErrorRedirected) Console.OutputEncoding = new System.Text.UTF8Encoding(false);
             try
             {
-                var result = CsvStore.Read(runArgs[1]);
+                var result = byName ? HeaderExchange.Read(runArgs[1]) : CsvStore.Read(runArgs[1]);
                 foreach (var warning in result.Warnings) Console.WriteLine(warning);
                 var rows = result.Rows;
                 var target = Path.GetTempFileName();

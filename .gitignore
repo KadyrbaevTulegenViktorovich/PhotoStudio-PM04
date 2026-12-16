@@ -4,3 +4,6 @@ obj/
 Portable/
 *.user
 *.pdb
+Delivery/v1.1/
+Delivery/v1.2/
+Results/

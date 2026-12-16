@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 namespace ServiceDeskWpf;
 
-internal record ImportResult(List<Ticket> Rows, List<string> Warnings);
+internal record ReadResult(List<Ticket> Rows, List<string> Warnings);
 internal static class OperatorView
 {
     public static List<Ticket> Select(IEnumerable<Ticket> rows) =>
@@ -16,38 +16,22 @@ internal static class CsvStore
     static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
     static readonly UTF8Encoding Utf8 = new(false, true);
 
-    static int[] Map(string? header, bool byName)
-    {
-        if (string.IsNullOrEmpty(header)) throw new InvalidDataException("Пустой файл. Нет заголовка CSV.");
-        if (!byName && header != Header)
-            throw new InvalidDataException("Ожидается " + Header + ". Проверьте порядок или включите режим «По именам».");
-        var keys = Header.Split(';');
-        var columns = header.Split(';');
-        var seen = new HashSet<string>();
-        foreach (var name in columns)
-        {
-            if (!keys.Contains(name)) throw new InvalidDataException($"Неизвестный столбец «{name}».");
-            if (!seen.Add(name)) throw new InvalidDataException($"Столбец {name} повторяется.");
-        }
-        foreach (var name in keys)
-            if (!seen.Contains(name)) throw new InvalidDataException($"Нет столбца {name}.");
-        return keys.Select(k => Array.IndexOf(columns,k)).ToArray();
-    }
-
-    public static ImportResult Read(string path, bool byName = false)
+    public static ReadResult Read(string path)
     {
         var rows = new List<Ticket>();
         var warnings = new List<string>();
         using var input = new StreamReader(path, Utf8, false);
-        var map = Map(input.ReadLine()?.TrimStart('\uFEFF'), byName);
+        string? header = input.ReadLine()?.TrimStart('\uFEFF');
+        if (string.IsNullOrEmpty(header)) throw new InvalidDataException("Пустой файл. Нет заголовка CSV.");
+        if (header != Header)
+            throw new InvalidDataException("Ожидается " + Header + ". Проверьте порядок или включите «Столбцы по именам (расширение)».");
         int n = 1;
         while (input.ReadLine() is string line)
         {
             n++;
-            var raw = line.Split(';');
+            var c = line.Split(';');
             void Skip(string reason) => warnings.Add($"Строка {n}. {reason}");
-            if (raw.Length != 5) { Skip($"Ожидалось 5 полей, получено {raw.Length}."); continue; }
-            var c = map.Select(i => raw[i]).ToArray();
+            if (c.Length != 5) { Skip($"Ожидалось 5 полей, получено {c.Length}."); continue; }
             if (!int.TryParse(c[0], NumberStyles.Integer, Culture, out int id)) Skip("Id должен быть целым числом.");
             else if (string.IsNullOrWhiteSpace(c[1])) Skip("Не указана съёмка (Item).");
             else if (string.IsNullOrWhiteSpace(c[2])) Skip("Не указан фотограф (Owner).");

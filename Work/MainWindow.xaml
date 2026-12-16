@@ -31,7 +31,7 @@
       <TextBlock Text="Контрольная дата" VerticalAlignment="Center" Margin="0,0,12,0" />
       <DatePicker x:Name="ControlDate" Width="160" SelectedDateFormat="Short"
                   SelectedDateChanged="ControlDate_Changed" AutomationProperties.Name="Контрольная дата" />
-      <CheckBox x:Name="ByName" Content="По именам столбцов" Margin="22,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/>
+      <CheckBox x:Name="FlexibleHeader" Content="Столбцы по именам (расширение)" Margin="22,0,0,0" VerticalAlignment="Center" VerticalContentAlignment="Center"/>
     </StackPanel>
     <WrapPanel Grid.Row="1" Margin="0,0,0,8">
       <Button Content="Тестовые данные" Click="LoadTestData_Click" />
