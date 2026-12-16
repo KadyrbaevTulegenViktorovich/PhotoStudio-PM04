@@ -1,6 +1,10 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
+    dotnet publish Work -c Release -r win-x64 --self-contained true -p:ContinuousIntegrationBuild=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o Portable
+    if ($LASTEXITCODE -ne 0) { throw "Publish failed" }
+    dotnet run --project Tests -c Release -p:ContinuousIntegrationBuild=true
+    if ($LASTEXITCODE -ne 0) { throw "Test failed" }
     foreach ($pair in @(@('BeforeFix', 'v1.1'), @('Work', 'v1.2'))) {
         $project = $pair[0]
         $version = $pair[1]
@@ -13,9 +17,11 @@ try {
             if (!(Test-Path -LiteralPath "$folder/ServiceDesk.$ext")) { throw "Missing $version $ext" }
         }
     }
-    dotnet publish Work -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o Portable
-    if ($LASTEXITCODE -ne 0) { throw "Publish failed" }
-    dotnet run --project Tests -c Release
-    if ($LASTEXITCODE -ne 0) { throw "Test failed" }
+    foreach ($check in @(@("BeforeFix","v1.1"), @("Work","v1.2"))) {
+        foreach ($item in Get-ChildItem "$($check[0])/bin/Release/net10.0-windows" -File) {
+            $copy = "Delivery/$($check[1])/$($item.Name)"
+            if ((Get-FileHash $item.FullName).Hash -ne (Get-FileHash $copy).Hash) { throw "Mismatch: $copy" }
+        }
+    }
 }
 finally { Pop-Location }
